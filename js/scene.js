@@ -32,6 +32,7 @@ export function initScene() {
 
     camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
     camera.position.set(0, 2, CONFIG.camera.z);
+    frameCamera();
 
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -117,9 +118,21 @@ function setupPostProcessing() {
     composer.addPass(bloomPass);
 }
 
-function onResize() {
-    camera.aspect = window.innerWidth / window.innerHeight;
+/**
+ * 按屏幕宽高比取景：竖屏（手机）时把相机拉远，
+ * 保证树身和散开的照片不被左右裁掉；横屏/桌面保持原始距离。
+ */
+function frameCamera() {
+    const aspect = window.innerWidth / window.innerHeight;
+    camera.aspect = aspect;
+    const halfWidthNeeded = 12.5; // 树半径 8 + 照片散开余量
+    const fitDist = halfWidthNeeded / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);
+    camera.position.z = Math.max(CONFIG.camera.z, Math.min(fitDist, CONFIG.camera.maxDistance));
     camera.updateProjectionMatrix();
+}
+
+function onResize() {
+    frameCamera();
     renderer.setSize(window.innerWidth, window.innerHeight);
     composer.setSize(window.innerWidth, window.innerHeight);
 }
